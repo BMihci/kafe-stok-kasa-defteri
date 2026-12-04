@@ -13,6 +13,7 @@ Küçük kafeler için telefonda çalışan satış, gider, kasa sayımı ve sto
 ## Neler yapar?
 
 - **Hızlı satış:** Ürüne dokun, satış eklensin. Nakit ya da kart seçilir, düğmede o günün satış adedi görünür.
+- **Ürün kategorileri:** Ürünler sıcak içecek, soğuk içecek, tatlı, yiyecek ve diğer olarak gruplanır; kasada kategori çipleriyle filtrelenir, raporda kategoriye göre ciro görünür.
 - **Gider kaydı:** Süt alımı, kira, fatura gibi giderleri tutarıyla ekle.
 - **Gün sonu kasa sayımı:** Açılış kasası + nakit satış − nakit gider ile kasada olması gereken parayı hesaplar; saydığın tutarı yazınca eksik ya da fazlayı gösterir.
 - **Stok takibi:** Her kalem için uyarı sınırı belirlenir. Sınıra inen kalemler kırmızıya döner ve kasa ekranında uyarı çıkar. Alım girerken maliyet yazarsan gider olarak da kaydedilir.
