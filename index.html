@@ -324,12 +324,27 @@
       <h2>Kategoriye göre ciro (7 gün)</h2>
       <ul class="list" id="catList"></ul>
     </div>
+    <div class="card" id="monthCard">
+      <div class="row-head"><h2>Aylık özet</h2><select id="monthSel" aria-label="Ay"></select></div>
+      <div class="kpis">
+        <div class="kpi main"><span>Ciro</span><b id="mCiro"></b></div>
+        <div class="kpi"><span>Gider</span><b id="mGider"></b></div>
+        <div class="kpi"><span>Net</span><b id="mNet"></b></div>
+        <div class="kpi"><span>Nakit / Kart</span><b id="mPay"></b></div>
+        <div class="kpi"><span>Satış adedi</span><b id="mAdet"></b></div>
+        <div class="kpi"><span>Günlük ortalama ciro</span><b id="mAvg"></b></div>
+        <div class="kpi"><span>Kasa farkları toplamı</span><b id="mDiff"></b></div>
+      </div>
+      <p class="hint" id="mBest" style="margin-top:12px"></p>
+      <ul class="list" id="monthCats"></ul>
+    </div>
     <div class="card">
       <h2>Excel'e aktar</h2>
       <div class="btns">
         <button class="btn ghost" type="button" data-export="sales">Satışlar</button>
         <button class="btn ghost" type="button" data-export="expenses">Giderler</button>
         <button class="btn ghost" type="button" data-export="daily">Günlük özet</button>
+        <button class="btn ghost" type="button" data-export="monthly">Aylık özet</button>
         <button class="btn ghost" type="button" data-export="stock">Stok listesi</button>
       </div>
       <p class="hint">CSV dosyası iner, Excel'de doğrudan açılır. Tüm günlerin kayıtlarını içerir.</p>
@@ -738,7 +753,66 @@
       li.append(el('span', 'n', c), el('span', 'tag', a.q + ' adet · %' + Math.round(wc ? a.tl / wc * 100 : 0)), el('span', 'a', fm(r2(a.tl))));
       cl.appendChild(li);
     });
+    renderMonth();
   }
+
+  // ---------- Aylık özet ----------
+  const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  const monthLabel = ym => MONTHS[Number(ym.slice(5, 7)) - 1] + ' ' + ym.slice(0, 4);
+  const allDayKeys = () => [...new Set(state.sales.map(s => s.d).concat(state.expenses.map(e => e.d), Object.keys(state.days)))].sort();
+  function dayDiff(k) {
+    const dd = state.days[k] || {};
+    if (dd.counted == null) return null;
+    const t = dayTotals(k), open = dd.open != null ? dd.open : state.settings.openCash;
+    return r2(dd.counted - (open + t.nakit - t.giderNakit));
+  }
+  function monthStats(ym) {
+    const keys = allDayKeys().filter(k => k.slice(0, 7) === ym);
+    const m = { keys, ciro: 0, nakit: 0, kart: 0, gider: 0, adet: 0, salesDays: 0, best: null, diff: 0, counted: 0, cats: {} };
+    keys.forEach(k => {
+      const t = dayTotals(k);
+      m.ciro += t.ciro; m.nakit += t.nakit; m.kart += t.kart; m.gider += t.gider; m.adet += t.adet;
+      if (t.s.length) m.salesDays++;
+      if (t.ciro > 0 && (!m.best || t.ciro > m.best.ciro)) m.best = { k, ciro: t.ciro };
+      const d = dayDiff(k);
+      if (d != null) { m.diff += d; m.counted++; }
+      t.s.forEach(s => { const c = saleCat(s), a = m.cats[c] || (m.cats[c] = { q: 0, tl: 0 }); a.q += s.qty; a.tl += s.price * s.qty; });
+    });
+    ['ciro', 'nakit', 'kart', 'gider', 'diff'].forEach(f => { m[f] = r2(m[f]); });
+    m.net = r2(m.ciro - m.gider);
+    m.avg = m.salesDays ? r2(m.ciro / m.salesDays) : 0;
+    return m;
+  }
+  let selMonth = null;
+  function renderMonth() {
+    const sel = $('monthSel');
+    const months = [...new Set(allDayKeys().map(k => k.slice(0, 7)).concat(today().slice(0, 7)))].sort().reverse();
+    if (!selMonth || !months.includes(selMonth)) selMonth = day.slice(0, 7);
+    if (!months.includes(selMonth)) selMonth = months[0];
+    sel.textContent = '';
+    months.forEach(ym => { const o = el('option', null, monthLabel(ym)); o.value = ym; sel.appendChild(o); });
+    sel.value = selMonth;
+    const m = monthStats(selMonth);
+    $('mCiro').textContent = fm(m.ciro);
+    $('mGider').textContent = fm(m.gider);
+    $('mNet').textContent = fm(m.net); $('mNet').className = m.net < 0 ? 'neg' : '';
+    $('mPay').textContent = fm(m.nakit) + ' / ' + fm(m.kart);
+    $('mAdet').textContent = m.adet;
+    $('mAvg').textContent = fm(m.avg);
+    $('mDiff').textContent = m.counted ? (m.diff > 0 ? '+' : '') + fm(m.diff) : '—';
+    $('mDiff').className = m.counted && m.diff < 0 ? 'neg' : m.counted && m.diff > 0 ? 'pos' : '';
+    $('mBest').textContent = m.best
+      ? 'En iyi gün: ' + parseKey(m.best.k).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' }) + ' · ' + fm(m.best.ciro) + '. ' + m.salesDays + ' satış günü' + (m.counted ? ', ' + m.counted + ' gün kasa sayımı.' : '.')
+      : 'Bu ayda satış kaydı yok.';
+    const ul = $('monthCats');
+    ul.textContent = '';
+    Object.entries(m.cats).sort((a, b) => b[1].tl - a[1].tl).forEach(([c, a]) => {
+      const li = el('li');
+      li.append(el('span', 'n', c), el('span', 'tag', a.q + ' adet · %' + Math.round(m.ciro ? a.tl / m.ciro * 100 : 0)), el('span', 'a', fm(r2(a.tl))));
+      ul.appendChild(li);
+    });
+  }
+  $('monthSel').addEventListener('change', e => { selMonth = e.target.value; renderMonth(); });
 
   function renderSettings() {
     setVal($('setName'), state.name);
@@ -894,6 +968,13 @@
         const open = dd.open != null ? dd.open : state.settings.openCash;
         const diff = dd.counted == null ? '' : dec(dd.counted - (open + t.nakit - t.giderNakit));
         return [k, dec(t.ciro), dec(t.nakit), dec(t.kart), dec(t.gider), dec(t.net), t.adet, diff];
+      }));
+    }],
+    monthly: ['aylik-ozet', () => {
+      const months = [...new Set(allDayKeys().map(k => k.slice(0, 7)))].sort();
+      return [['Ay', 'Ciro', 'Nakit', 'Kart', 'Gider', 'Net', 'Satış adedi', 'Satış günü', 'Günlük ortalama ciro', 'En iyi gün', 'En iyi gün ciro', 'Kasa farkları toplamı']].concat(months.map(ym => {
+        const m = monthStats(ym);
+        return [ym, dec(m.ciro), dec(m.nakit), dec(m.kart), dec(m.gider), dec(m.net), m.adet, m.salesDays, dec(m.avg), m.best ? m.best.k : '', m.best ? dec(m.best.ciro) : '', m.counted ? dec(m.diff) : ''];
       }));
     }],
     stock: ['stok', () => [['Kalem', 'Miktar', 'Birim', 'Uyarı sınırı', 'Durum']].concat(

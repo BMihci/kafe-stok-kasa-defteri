@@ -19,6 +19,7 @@ Küçük kafeler için telefonda çalışan satış, gider, kasa sayımı ve sto
 - **Stok takibi:** Her kalem için uyarı sınırı belirlenir. Sınıra inen kalemler kırmızıya döner ve kasa ekranında uyarı çıkar. Alım girerken maliyet yazarsan gider olarak da kaydedilir.
 - **Gün sonu raporu:** Günün cirosu, nakit/kart dağılımı, giderler, kasa farkı, en çok satanlar ve azalan stok tek dokunuşla WhatsApp, e-posta ya da not uygulamasına gönderilir veya panoya kopyalanır.
 - **Rapor:** Son 7 günün cirosu, gideri, neti ve en çok satan ürünler.
+- **Aylık özet:** Seçilen ayın cirosu, gideri, neti, nakit/kart dağılımı, satış adedi, günlük ortalama ciro, en iyi gün, kategoriye göre ciro ve kasa farklarının toplamı; tüm aylar CSV olarak da iner.
 - **Excel'e aktarma:** Satışlar, giderler, günlük özet ve stok listesi CSV olarak iner, Excel'de doğrudan açılır.
 - **Yedek:** Tüm kayıtlar tek dosya olarak indirilip başka cihaza yüklenebilir.
 - **Geçmiş günler:** Tarih seçerek önceki günlere unutulan satış ya da gider eklenebilir.
